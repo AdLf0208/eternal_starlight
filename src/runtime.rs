@@ -95,13 +95,17 @@ pub fn nearest(climate: &Climate) -> u16 {
 /// How many lattice steps each climate axis is quantised to.
 pub const LATTICE: usize = 16;
 
-/// The interval each varying axis covers in slice 1: the union of the four
-/// biomes' own ranges, taken from the jar's table. Erosion, depth and weirdness
-/// stay at 0, which every one of the four covers.
-pub const CONTINENTALNESS: (f32, f32) = (-0.19, 1.0);
-/// The temperature range slice 1 covers.
+/// The interval each varying axis covers: the union of the carried biomes' own
+/// ranges, taken from the jar's table. Erosion, depth and weirdness stay at 0,
+/// which every carried biome covers. Continentalness reaches -1.2: starlit_sky's
+/// outer row spans -1.2..-1.05 (the first four biomes cover -0.19..1.0, icy_sea
+/// -0.455..1.0). Widening it remaps every axis step; the origin cell moved from
+/// the starlight taiga to the icy sea and the lattice agreement with the jar's
+/// full table went 56.0 % -> 37.3 % (measured, notes.md).
+pub const CONTINENTALNESS: (f32, f32) = (-1.2, 1.0);
+/// The temperature range the carried biomes cover.
 pub const TEMPERATURE: (f32, f32) = (-1.0, 1.0);
-/// The humidity range slice 1 covers.
+/// The humidity range the carried biomes cover.
 pub const HUMIDITY: (f32, f32) = (-1.0, 1.0);
 
 /// The climate of one lattice cell, by its three axis steps.
@@ -267,7 +271,23 @@ pub const SEA_LEVEL: i32 = 48;
 
 /// Each slice biome's `biome_data` `height` and `variance`, in [`BIOMES`] order,
 /// from the jar's `data/eternal_starlight/eternal_starlight/biome_data/`.
-pub const BIOME_HEIGHT: [(i32, i32); 4] = [(65, 14), (65, 14), (60, 10), (61, 5)];
+pub const BIOME_HEIGHT: [(i32, i32); 15] = [
+    (65, 14),
+    (65, 14),
+    (60, 10),
+    (61, 5),
+    (30, 8),
+    (61, 12),
+    (75, 20),
+    (70, 18),
+    (60, 8),
+    (64, 0),
+    (61, 5),
+    (30, 8),
+    (25, 8),
+    (65, 10),
+    (90, 40),
+];
 
 /// One block a slice column is made of: the carried settings' `default_block`,
 /// the material rule's surface layers and its later branches, and the bedrock
@@ -290,6 +310,14 @@ pub enum Layer {
     PackedNightfallMud,
     /// `eternal_starlight:voidstone`.
     Voidstone,
+    /// `eternal_starlight:twilight_sand`.
+    TwilightSand,
+    /// `eternal_starlight:dusted_gravel`.
+    DustedGravel,
+    /// `eternal_starlight:eternal_ice`.
+    EternalIce,
+    /// `eternal_starlight:haze_ice`.
+    HazeIce,
 }
 
 impl Layer {
@@ -304,6 +332,10 @@ impl Layer {
             Self::NightfallMud => "eternal_starlight:nightfall_mud",
             Self::PackedNightfallMud => "eternal_starlight:packed_nightfall_mud",
             Self::Voidstone => "eternal_starlight:voidstone",
+            Self::TwilightSand => "eternal_starlight:twilight_sand",
+            Self::DustedGravel => "eternal_starlight:dusted_gravel",
+            Self::EternalIce => "eternal_starlight:eternal_ice",
+            Self::HazeIce => "eternal_starlight:haze_ice",
         }
     }
 
@@ -318,6 +350,10 @@ impl Layer {
             Self::NightfallMud => 5,
             Self::PackedNightfallMud => 6,
             Self::Voidstone => 7,
+            Self::TwilightSand => 8,
+            Self::DustedGravel => 9,
+            Self::EternalIce => 10,
+            Self::HazeIce => 11,
         }
     }
 }
@@ -328,14 +364,27 @@ impl Layer {
 ///
 /// The rule is `data/eternal_starlight/worldgen/material_rule/starlight.json`:
 /// the top layer under water is the biome's grass, on dry land the `water`
-/// condition fails and the filler branch's depth-0 row decides. `tools/carry_content.py`
-/// proves this table against that file.
+/// condition fails and the filler branch's depth-0 row decides. `grim_shore`
+/// is excluded from the whole surface section by the rule's
+/// `not biome_is(grim_shore, solaris_isles)`, so it answers `None` at every
+/// depth. `warm_shore` is the rule's twilight-sand branch: it is not gated by
+/// the inner water check (the jar places it inside the outer water condition
+/// for the top layer and directly for the filler), so its top and filler are
+/// sand on dry land and under water alike. `starlit_sea` and
+/// `spiral_kelp_forest` are the rule's dusted-gravel branch: first in both
+/// surface sequences, before the water check, so their top and filler are
+/// gravel on dry land and under water alike. Every other carried biome,
+/// `lucent_mycelium_isle` and `starlight_permafrost_forest` included, is named
+/// in no surface branch and takes the default one (nightfall grass under
+/// water, nightfall dirt otherwise); the permafrost forest's own branch runs
+/// below these layers ([`deep_layer`]).
+/// `tools/carry_content.py` proves this table against that file.
 pub fn surface_layer(biome: u8, depth: i32, underwater: bool) -> Option<Layer> {
     if !(0..=FILLER_DEPTH).contains(&depth) {
         return None;
     }
     let (dry, wet, filler) = match usize::from(biome) {
-        0..=2 => (
+        0..=2 | 4 | 6..=9 | 13..=14 => (
             Layer::NightfallDirt,
             Layer::NightfallGrass,
             Layer::NightfallDirt,
@@ -344,6 +393,16 @@ pub fn surface_layer(biome: u8, depth: i32, underwater: bool) -> Option<Layer> {
             Layer::NightfallMud,
             Layer::FantasyGrass,
             Layer::NightfallMud,
+        ),
+        10 => (
+            Layer::TwilightSand,
+            Layer::TwilightSand,
+            Layer::TwilightSand,
+        ),
+        11..=12 => (
+            Layer::DustedGravel,
+            Layer::DustedGravel,
+            Layer::DustedGravel,
         ),
         _ => return None,
     };
@@ -356,10 +415,21 @@ pub fn surface_layer(biome: u8, depth: i32, underwater: bool) -> Option<Layer> {
     })
 }
 
-/// The rule's later branches for a solid block at `y`: the voidstone floor and
-/// dark swamp's two mud bands. `None` leaves the surface layer or the default
-/// block standing.
+/// The rule's later branches for a solid block at `y`: the permafrost branch,
+/// the voidstone floor and dark swamp's two mud bands. `None` leaves the
+/// surface layer or the default block standing.
 pub fn deep_layer(biome: u8, y: i32) -> Option<Layer> {
+    if biome == 14 {
+        // sequence[3]: haze ice over the absolute 0..=8 floor, eternal ice for
+        // every other block. It precedes the swamp bands and the voidstone
+        // branch, so for this biome it answers the whole rest of the column.
+        let layer = if y <= 8 {
+            Layer::HazeIce
+        } else {
+            Layer::EternalIce
+        };
+        return Some(layer);
+    }
     // `vertical_gradient` from absolute 0 to 8: voidstone at and below 8.
     if y <= 8 {
         return Some(Layer::Voidstone);
@@ -387,13 +457,14 @@ pub fn column_height(biome: u8, x: i32, z: i32, seed: i64) -> i32 {
 }
 
 /// The block of the solid part of a column at `y`, whose topmost solid block is
-/// `top`: the material rule's layers in the order the jar applies them, so the
-/// voidstone floor and the mud bands win over the surface layers.
+/// `top`: the material rule's layers in the order the jar applies them - the
+/// surface section first (sequence[2]), then the permafrost branch (sequence[3]),
+/// the mud bands (sequence[4]) and the voidstone floor (sequence[5]).
 pub fn column_layer(biome: u8, y: i32, top: i32) -> Option<Layer> {
     if y > top {
         return None;
     }
-    deep_layer(biome, y).or_else(|| surface_layer(biome, top - y, top < SEA_LEVEL - 1))
+    surface_layer(biome, top - y, top < SEA_LEVEL - 1).or_else(|| deep_layer(biome, y))
 }
 
 /// The status line `/eternal_starlight status` answers with.
@@ -412,6 +483,114 @@ pub fn status_line(
         y >> 2,
         z >> 2
     )
+}
+
+// ---------------------------------------------------------------------------
+// The ores' experience drops.
+//
+// The jar's ore blocks are `DropExperienceBlock`/`RedStoneOreBlock` (a
+// `UniformInt` sample) or a plain `Block` (none). This pin has no experience
+// declaration field (`BlockProperties`), and the engine's fallback samples by
+// the block's own name (`break_experience`), which knows only vanilla ids, so a
+// mod ore drops none. A block part's `exp_drop` is the pin's surface for it,
+// but it gets no `RandomSource`: the sample below is a uniform draw keyed on
+// the broken block and its position - the jar's range and distribution, not
+// the level random's sequence (notes.md records the difference).
+
+/// One ore block's experience drop: the block id and the `UniformInt` range
+/// its class samples, both ends included (`max == min` for a plain `Block`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct OreExperience {
+    /// The block id, namespaced.
+    pub block: &'static str,
+    /// The sample's lowest value.
+    pub min: i32,
+    /// The sample's highest value.
+    pub max: i32,
+}
+
+impl OreExperience {
+    /// One ore's range, written short enough to stay one table row per line.
+    const fn new(block: &'static str, min: i32, max: i32) -> Self {
+        Self { block, min, max }
+    }
+}
+
+/// Every carried ore block and its experience range, from `ESBlocks.java`.
+pub const ORE_EXPERIENCE: [OreExperience; 26] = [
+    // DropExperienceBlock(UniformInt.of(0, 2)): the starcore family.
+    OreExperience::new("eternal_starlight:grimstone_starcore_ore", 0, 2),
+    OreExperience::new("eternal_starlight:voidstone_starcore_ore", 0, 2),
+    OreExperience::new("eternal_starlight:eternal_ice_starcore_ore", 0, 2),
+    OreExperience::new("eternal_starlight:haze_ice_starcore_ore", 0, 2),
+    // DropExperienceBlock(UniformInt.of(3, 7)): the starlit diamond family.
+    OreExperience::new("eternal_starlight:grimstone_starlit_diamond_ore", 3, 7),
+    OreExperience::new("eternal_starlight:voidstone_starlit_diamond_ore", 3, 7),
+    OreExperience::new("eternal_starlight:eternal_ice_starlit_diamond_ore", 3, 7),
+    OreExperience::new("eternal_starlight:haze_ice_starlit_diamond_ore", 3, 7),
+    // DropExperienceBlock(UniformInt.of(0, 2)): the malarite family.
+    OreExperience::new("eternal_starlight:grimstone_malarite_ore", 0, 2),
+    OreExperience::new("eternal_starlight:voidstone_malarite_ore", 0, 2),
+    OreExperience::new("eternal_starlight:nightfall_mud_malarite_ore", 0, 2),
+    OreExperience::new("eternal_starlight:packed_nightfall_mud_malarite_ore", 0, 2),
+    // DropExperienceBlock(UniformInt.of(0, 2)): the saltpeter family.
+    OreExperience::new("eternal_starlight:grimstone_saltpeter_ore", 0, 2),
+    OreExperience::new("eternal_starlight:voidstone_saltpeter_ore", 0, 2),
+    OreExperience::new("eternal_starlight:eternal_ice_saltpeter_ore", 0, 2),
+    OreExperience::new("eternal_starlight:haze_ice_saltpeter_ore", 0, 2),
+    // A plain Block: no experience.
+    OreExperience::new("eternal_starlight:grimstone_deepsilver_ore", 0, 0),
+    OreExperience::new("eternal_starlight:voidstone_deepsilver_ore", 0, 0),
+    OreExperience::new("eternal_starlight:eternal_ice_deepsilver_ore", 0, 0),
+    OreExperience::new("eternal_starlight:haze_ice_deepsilver_ore", 0, 0),
+    OreExperience::new("eternal_starlight:nightfall_mud_deepsilver_ore", 0, 0),
+    OreExperience::new(
+        "eternal_starlight:packed_nightfall_mud_deepsilver_ore",
+        0,
+        0,
+    ),
+    // RedStoneOreBlock (vanilla's UniformInt of 1..5) on the two stone ores.
+    OreExperience::new("eternal_starlight:grimstone_redstone_ore", 1, 5),
+    OreExperience::new("eternal_starlight:voidstone_redstone_ore", 1, 5),
+    // A plain Block: the ice redstone ores drop no experience.
+    OreExperience::new("eternal_starlight:eternal_ice_redstone_ore", 0, 0),
+    OreExperience::new("eternal_starlight:haze_ice_redstone_ore", 0, 0),
+];
+
+/// The experience range of `block`, if it is a carried ore.
+pub fn ore_experience(block: &str) -> Option<(i32, i32)> {
+    ORE_EXPERIENCE
+        .iter()
+        .find(|ore| ore.block == block)
+        .map(|ore| (ore.min, ore.max))
+}
+
+/// splitmix64's finalizer: a bijective avalanche over the whole word.
+fn mix(mut z: u64) -> u64 {
+    z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+    z ^ (z >> 31)
+}
+
+/// A uniform draw in `min..=max` from a stream keyed on `block` and `pos`.
+///
+/// The pin's `BlockPart::exp_drop` gets no `RandomSource`, so the draw cannot
+/// advance the level's own sequence the way the jar's `UniformInt` sample does;
+/// it is a hash of the broken block and its position instead - the same range
+/// and a uniform distribution, deterministic per position.
+pub fn experience_draw(min: i32, max: i32, block: &str, pos: [i32; 3]) -> i32 {
+    if max <= min {
+        return min;
+    }
+    let mut seed = 0x9e37_79b9_7f4a_7c15_u64;
+    for value in pos {
+        seed = mix(seed ^ u64::from(value.cast_unsigned()));
+    }
+    for byte in block.bytes() {
+        seed = mix(seed ^ u64::from(byte));
+    }
+    let width = u64::from((max - min).cast_unsigned()) + 1;
+    min + (seed % width) as i32
 }
 
 #[cfg(test)]
@@ -472,10 +651,10 @@ mod tests {
     }
 
     #[test]
-    fn the_table_is_the_jar_rows_for_the_four_slice_biomes() {
-        assert_eq!(ROWS.len(), 4884);
-        assert_eq!(BIOMES.len(), 4);
-        let mut counts = [0usize; 4];
+    fn the_table_is_the_jar_rows_for_the_fifteen_slice_biomes() {
+        assert_eq!(ROWS.len(), 9349);
+        assert_eq!(BIOMES.len(), 15);
+        let mut counts = [0usize; 15];
         for row in ROWS.iter() {
             counts[usize::from(row.biome)] += 1;
             for axis in 0..AXES {
@@ -485,7 +664,12 @@ mod tests {
                 assert!((-2.0..=2.0).contains(&max), "{max} out of range");
             }
         }
-        assert_eq!(counts, [1350, 486, 1242, 1806]);
+        assert_eq!(
+            counts,
+            [
+                1350, 486, 1242, 1806, 3, 24, 933, 1206, 702, 4, 660, 12, 9, 3, 909
+            ]
+        );
     }
 
     #[test]
@@ -497,8 +681,298 @@ mod tests {
                 "eternal_starlight:starlight_dense_forest",
                 "eternal_starlight:glimmer_scrubland",
                 "eternal_starlight:dark_swamp",
+                "eternal_starlight:icy_sea",
+                "eternal_starlight:grim_shore",
+                "eternal_starlight:starlight_taiga",
+                "eternal_starlight:scarlet_forest",
+                "eternal_starlight:umbral_plains",
+                "eternal_starlight:starlit_sky",
+                "eternal_starlight:warm_shore",
+                "eternal_starlight:starlit_sea",
+                "eternal_starlight:spiral_kelp_forest",
+                "eternal_starlight:lucent_mycelium_isle",
+                "eternal_starlight:starlight_permafrost_forest",
             ]
         );
+    }
+
+    /// The sixth biome: the rule's `not biome_is(grim_shore, solaris_isles)`
+    /// excludes it from the whole surface section, so its column is the
+    /// default block (grimstone) down to the voidstone floor; its own
+    /// `biome_data` row is height 61, variance 12.
+    #[test]
+    fn a_grim_shore_column_has_no_surface_layer() {
+        assert_eq!(BIOME_HEIGHT.len(), BIOMES.len());
+        assert_eq!(BIOME_HEIGHT[5], (61, 12));
+        for depth in 0..=FILLER_DEPTH {
+            assert_eq!(surface_layer(5, depth, false), None);
+            assert_eq!(surface_layer(5, depth, true), None);
+        }
+        assert_eq!(deep_layer(5, 8), Some(Layer::Voidstone));
+        for cell in [[0, 0], [37, -19], [-500, 900]] {
+            let top = column_height(5, cell[0], cell[1], 20261105);
+            assert!(
+                (49..=73).contains(&top),
+                "grim shore top {top} outside 61±12"
+            );
+        }
+    }
+
+    /// The seventh biome: the material rule names it in no branch, so it hits
+    /// the default one - nightfall grass under water, nightfall dirt on dry
+    /// land and for the filler - over its own `biome_data` row, height 75 and
+    /// variance 20.
+    #[test]
+    fn a_starlight_taiga_column_is_the_default_branch_over_its_height_row() {
+        assert_eq!(BIOME_HEIGHT.len(), BIOMES.len());
+        assert_eq!(BIOME_HEIGHT[6], (75, 20));
+        assert_eq!(surface_layer(6, 0, true), Some(Layer::NightfallGrass));
+        assert_eq!(surface_layer(6, 0, false), Some(Layer::NightfallDirt));
+        assert_eq!(
+            surface_layer(6, FILLER_DEPTH, false),
+            Some(Layer::NightfallDirt)
+        );
+        for cell in [[0, 0], [37, -19], [-500, 900]] {
+            let top = column_height(6, cell[0], cell[1], 20261105);
+            assert!((55..=95).contains(&top), "taiga top {top} outside 75±20");
+        }
+    }
+
+    /// The eighth biome: the material rule names it in no branch, so it hits
+    /// the default one - nightfall grass under water, nightfall dirt on dry
+    /// land and for the filler - over its own `biome_data` row, height 70 and
+    /// variance 18.
+    #[test]
+    fn a_scarlet_forest_column_is_the_default_branch_over_its_height_row() {
+        assert_eq!(BIOME_HEIGHT.len(), BIOMES.len());
+        assert_eq!(BIOME_HEIGHT[7], (70, 18));
+        assert_eq!(surface_layer(7, 0, true), Some(Layer::NightfallGrass));
+        assert_eq!(surface_layer(7, 0, false), Some(Layer::NightfallDirt));
+        assert_eq!(
+            surface_layer(7, FILLER_DEPTH, false),
+            Some(Layer::NightfallDirt)
+        );
+        for cell in [[0, 0], [37, -19], [-500, 900]] {
+            let top = column_height(7, cell[0], cell[1], 20261105);
+            assert!(
+                (52..=88).contains(&top),
+                "scarlet forest top {top} outside 70±18"
+            );
+        }
+    }
+
+    /// The ninth biome: the material rule names it in no branch, so it hits
+    /// the default one - nightfall grass under water, nightfall dirt on dry
+    /// land and for the filler - over its own `biome_data` row, height 60 and
+    /// variance 8.
+    #[test]
+    fn an_umbral_plains_column_is_the_default_branch_over_its_height_row() {
+        assert_eq!(BIOME_HEIGHT.len(), BIOMES.len());
+        assert_eq!(BIOME_HEIGHT[8], (60, 8));
+        assert_eq!(surface_layer(8, 0, true), Some(Layer::NightfallGrass));
+        assert_eq!(surface_layer(8, 0, false), Some(Layer::NightfallDirt));
+        assert_eq!(
+            surface_layer(8, FILLER_DEPTH, false),
+            Some(Layer::NightfallDirt)
+        );
+        for cell in [[0, 0], [37, -19], [-500, 900]] {
+            let top = column_height(8, cell[0], cell[1], 20261105);
+            assert!(
+                (52..=68).contains(&top),
+                "umbral plains top {top} outside 60±8"
+            );
+        }
+    }
+
+    /// The tenth biome: the material rule names it in no branch, so it hits
+    /// the default one - nightfall grass under water, nightfall dirt on dry
+    /// land and for the filler - over its own `biome_data` row, height 64 and
+    /// variance 0 (so its column height is exactly 64).
+    #[test]
+    fn a_starlit_sky_column_is_the_default_branch_over_its_height_row() {
+        assert_eq!(BIOME_HEIGHT.len(), BIOMES.len());
+        assert_eq!(BIOME_HEIGHT[9], (64, 0));
+        assert_eq!(surface_layer(9, 0, true), Some(Layer::NightfallGrass));
+        assert_eq!(surface_layer(9, 0, false), Some(Layer::NightfallDirt));
+        assert_eq!(
+            surface_layer(9, FILLER_DEPTH, false),
+            Some(Layer::NightfallDirt)
+        );
+        for cell in [[0, 0], [37, -19], [-500, 900]] {
+            assert_eq!(
+                column_height(9, cell[0], cell[1], 20261105),
+                64,
+                "starlit sky has variance 0: its top is its height at every cell"
+            );
+        }
+    }
+
+    /// The eleventh biome: the material rule's twilight-sand branch names it
+    /// (inside the surface section's water condition for the top layer, and
+    /// directly for the filler), so its column top is twilight sand over its
+    /// own `biome_data` row, height 61 and variance 5.
+    #[test]
+    fn a_warm_shore_column_is_twilight_sand_over_its_height_row() {
+        assert_eq!(BIOME_HEIGHT.len(), BIOMES.len());
+        assert_eq!(BIOME_HEIGHT[10], (61, 5));
+        // The twilight-sand condition is not gated by the inner water check:
+        // the top layer is sand on dry land and under water alike.
+        assert_eq!(surface_layer(10, 0, false), Some(Layer::TwilightSand));
+        assert_eq!(surface_layer(10, 0, true), Some(Layer::TwilightSand));
+        assert_eq!(
+            surface_layer(10, FILLER_DEPTH, false),
+            Some(Layer::TwilightSand)
+        );
+        for cell in [[0, 0], [37, -19], [-500, 900]] {
+            let top = column_height(10, cell[0], cell[1], 20261105);
+            assert!(
+                (56..=66).contains(&top),
+                "warm shore top {top} outside 61±5"
+            );
+        }
+    }
+
+    /// The twelfth biome: the material rule's dusted-gravel condition names it
+    /// first in both surface sequences (top and filler, before the water
+    /// check), so its column is dusted gravel over its own `biome_data` row,
+    /// height 30 and variance 8.
+    #[test]
+    fn a_starlit_sea_column_is_dusted_gravel_over_its_height_row() {
+        assert_eq!(BIOME_HEIGHT.len(), BIOMES.len());
+        assert_eq!(BIOME_HEIGHT[11], (30, 8));
+        // The dusted-gravel condition is not gated by the water check: the
+        // top layer is gravel on dry land and under water alike.
+        assert_eq!(surface_layer(11, 0, false), Some(Layer::DustedGravel));
+        assert_eq!(surface_layer(11, 0, true), Some(Layer::DustedGravel));
+        assert_eq!(
+            surface_layer(11, FILLER_DEPTH, false),
+            Some(Layer::DustedGravel)
+        );
+        for cell in [[0, 0], [37, -19], [-500, 900]] {
+            let top = column_height(11, cell[0], cell[1], 20261105);
+            assert!(
+                (22..=38).contains(&top),
+                "starlit sea top {top} outside 30±8"
+            );
+        }
+    }
+
+    /// The thirteenth biome: the material rule's dusted-gravel condition names
+    /// it beside starlit_sea (first in both surface sequences, before the
+    /// water check), so its column is dusted gravel over its own `biome_data`
+    /// row, height 25 and variance 8.
+    #[test]
+    fn a_spiral_kelp_forest_column_is_dusted_gravel_over_its_height_row() {
+        assert_eq!(BIOME_HEIGHT.len(), BIOMES.len());
+        assert_eq!(BIOME_HEIGHT[12], (25, 8));
+        // The dusted-gravel condition is not gated by the water check: the
+        // top layer is gravel on dry land and under water alike.
+        assert_eq!(surface_layer(12, 0, false), Some(Layer::DustedGravel));
+        assert_eq!(surface_layer(12, 0, true), Some(Layer::DustedGravel));
+        assert_eq!(
+            surface_layer(12, FILLER_DEPTH, false),
+            Some(Layer::DustedGravel)
+        );
+        for cell in [[0, 0], [37, -19], [-500, 900]] {
+            let top = column_height(12, cell[0], cell[1], 20261105);
+            assert!(
+                (17..=33).contains(&top),
+                "spiral kelp forest top {top} outside 25±8"
+            );
+        }
+    }
+
+    /// The fourteenth biome: the material rule names it in no branch (0
+    /// mentions), so it hits the default one - nightfall grass under water,
+    /// nightfall dirt on dry land and for the filler - over its own
+    /// `biome_data` row, height 65 and variance 10.
+    #[test]
+    fn a_lucent_mycelium_isle_column_is_the_default_branch_over_its_height_row() {
+        assert_eq!(BIOME_HEIGHT.len(), BIOMES.len());
+        assert_eq!(BIOME_HEIGHT[13], (65, 10));
+        assert_eq!(surface_layer(13, 0, true), Some(Layer::NightfallGrass));
+        assert_eq!(surface_layer(13, 0, false), Some(Layer::NightfallDirt));
+        assert_eq!(
+            surface_layer(13, FILLER_DEPTH, false),
+            Some(Layer::NightfallDirt)
+        );
+        for cell in [[0, 0], [37, -19], [-500, 900]] {
+            let top = column_height(13, cell[0], cell[1], 20261105);
+            assert!(
+                (55..=75).contains(&top),
+                "lucent mycelium isle top {top} outside 65±10"
+            );
+        }
+    }
+
+    /// The fifteenth biome: the material rule's permafrost branch (`sequence[3]`
+    /// in the jar's rule) names it, so its column is the default branch on the
+    /// top layers, then the branch's eternal ice below them and its haze ice
+    /// over the absolute 0..=8 floor, over its own `biome_data` row, height 90
+    /// and variance 40.
+    #[test]
+    fn a_starlight_permafrost_forest_column_is_eternal_ice_under_the_default_branch() {
+        assert_eq!(BIOME_HEIGHT.len(), BIOMES.len());
+        assert_eq!(BIOME_HEIGHT[14], (90, 40));
+        assert_eq!(surface_layer(14, 0, true), Some(Layer::NightfallGrass));
+        assert_eq!(surface_layer(14, 0, false), Some(Layer::NightfallDirt));
+        assert_eq!(
+            surface_layer(14, FILLER_DEPTH, false),
+            Some(Layer::NightfallDirt)
+        );
+        // The branch's own blocks: haze ice at the absolute 0..=8 floor,
+        // eternal ice for every solid block the surface section did not take.
+        assert_eq!(deep_layer(14, 8), Some(Layer::HazeIce));
+        assert_eq!(deep_layer(14, 9), Some(Layer::EternalIce));
+        assert_eq!(deep_layer(14, 200), Some(Layer::EternalIce));
+        let top = 100;
+        assert_eq!(column_layer(14, top, top), Some(Layer::NightfallDirt));
+        assert_eq!(column_layer(14, top - 4, top), Some(Layer::EternalIce));
+        assert_eq!(column_layer(14, 4, top), Some(Layer::HazeIce));
+        for cell in [[0, 0], [37, -19], [-500, 900]] {
+            let top = column_height(14, cell[0], cell[1], 20261105);
+            assert!(
+                (50..=130).contains(&top),
+                "permafrost forest top {top} outside 90±40"
+            );
+        }
+    }
+
+    /// The fifth biome: a sea floor below sea level, so the material rule's
+    /// water condition selects its wet branch, and its own `biome_data` row
+    /// (height 30, variance 8) is what the column uses.
+    #[test]
+    fn an_icy_sea_top_is_wet_grass_over_its_own_height_row() {
+        assert_eq!(BIOME_HEIGHT.len(), BIOMES.len());
+        assert_eq!(BIOME_HEIGHT[4], (30, 8));
+        assert_eq!(surface_layer(4, 0, true), Some(Layer::NightfallGrass));
+        assert_eq!(surface_layer(4, 0, false), Some(Layer::NightfallDirt));
+        assert_eq!(
+            surface_layer(4, FILLER_DEPTH, true),
+            Some(Layer::NightfallDirt)
+        );
+        for cell in [[0, 0], [37, -19], [-500, 900]] {
+            let top = column_height(4, cell[0], cell[1], 20261105);
+            assert!((22..=38).contains(&top), "icy sea top {top} outside 30±8");
+        }
+    }
+
+    /// The origin quart cell answers the starlit sea through the lattice grid
+    /// the game uses (`Grid::biome` quantises the climate before the lookup);
+    /// the e2e asserts this exact position, so a table change that moves it
+    /// must be seen here first. History: the starlit_sky slice widened
+    /// CONTINENTALNESS to -1.2 (the union of the carried biomes' ranges), which
+    /// moved the origin from the starlight taiga to the icy sea; the starlit_sea
+    /// slice's 12 rows then took it over from the icy sea (measured: starlit_sea
+    /// wins 1,712 of 4,096 lattice cells, agreement with the jar's full table
+    /// 37.3 % -> 57.6 %). The spiral_kelp_forest slice's 9 rows leave it at the
+    /// starlit sea (agreement 57.6 % -> 65.4 %; the spiral wins 448 cells, none
+    /// of them the origin), recorded in notes.md. The spiral kelp forest is
+    /// proved in the e2e at a probed cell.
+    #[test]
+    fn the_origin_cell_is_the_starlit_sea() {
+        let answer = shared_grid().biome(&climate_at([0, 17, 0]));
+        assert_eq!(BIOMES[usize::from(answer)], "eternal_starlight:starlit_sea");
     }
 
     #[test]
@@ -539,7 +1013,7 @@ mod tests {
     }
 
     /// One grid for every test: building it is the port's startup cost, and it
-    /// is 4,884 rows times 4,096 cells.
+    /// is 8,440 rows times 4,096 cells.
     fn shared_grid() -> &'static Grid {
         static GRID: std::sync::OnceLock<Grid> = std::sync::OnceLock::new();
         GRID.get_or_init(Grid::build)
@@ -590,7 +1064,7 @@ mod tests {
     #[test]
     fn the_grid_covers_every_slice_biome() {
         let grid = shared_grid();
-        let mut seen = [false; 4];
+        let mut seen = [false; 15];
         for continentalness in 0..LATTICE {
             for temperature in 0..LATTICE {
                 for humidity in 0..LATTICE {
@@ -599,7 +1073,7 @@ mod tests {
                 }
             }
         }
-        assert_eq!(seen, [true; 4], "a slice biome is never selected");
+        assert_eq!(seen, [true; 15], "a slice biome is never selected");
     }
 
     #[test]
@@ -644,7 +1118,10 @@ mod tests {
         // Below the filler the rule places nothing and grimstone (the noise
         // settings' default block) stands.
         assert_eq!(surface_layer(0, FILLER_DEPTH + 1, false), None);
-        assert_eq!(surface_layer(9, 0, false), None);
+        // The last carried biome is on the default branch; a biome the slice
+        // does not carry is outside every branch.
+        assert_eq!(surface_layer(14, 0, false), Some(Layer::NightfallDirt));
+        assert_eq!(surface_layer(15, 0, false), None);
     }
 
     #[test]
@@ -710,6 +1187,10 @@ mod tests {
             Layer::NightfallMud,
             Layer::PackedNightfallMud,
             Layer::Voidstone,
+            Layer::TwilightSand,
+            Layer::DustedGravel,
+            Layer::EternalIce,
+            Layer::HazeIce,
         ];
         for (slot, layer) in layers.iter().enumerate() {
             assert_eq!(layer.index(), slot);
@@ -734,6 +1215,90 @@ mod tests {
             ),
             "eternal_starlight:starlight: 4 biomes; block 10 70 -4 (cell 2 17 -1) is \
              eternal_starlight:dark_swamp; its dry surface is eternal_starlight:nightfall_mud"
+        );
+    }
+
+    /// The experience each carried ore samples, read from `ESBlocks.java`
+    /// (the DropExperienceBlock/RedStoneOreBlock UniformInt; a plain Block is
+    /// 0). Written out here as the jar's census, not read from the table.
+    #[test]
+    fn every_carried_ore_samples_the_jars_experience_range() {
+        let expected = [
+            ("grimstone_starcore_ore", 0, 2),
+            ("voidstone_starcore_ore", 0, 2),
+            ("eternal_ice_starcore_ore", 0, 2),
+            ("haze_ice_starcore_ore", 0, 2),
+            ("grimstone_starlit_diamond_ore", 3, 7),
+            ("voidstone_starlit_diamond_ore", 3, 7),
+            ("eternal_ice_starlit_diamond_ore", 3, 7),
+            ("haze_ice_starlit_diamond_ore", 3, 7),
+            ("grimstone_malarite_ore", 0, 2),
+            ("voidstone_malarite_ore", 0, 2),
+            ("nightfall_mud_malarite_ore", 0, 2),
+            ("packed_nightfall_mud_malarite_ore", 0, 2),
+            ("grimstone_saltpeter_ore", 0, 2),
+            ("voidstone_saltpeter_ore", 0, 2),
+            ("eternal_ice_saltpeter_ore", 0, 2),
+            ("haze_ice_saltpeter_ore", 0, 2),
+            ("grimstone_deepsilver_ore", 0, 0),
+            ("voidstone_deepsilver_ore", 0, 0),
+            ("eternal_ice_deepsilver_ore", 0, 0),
+            ("haze_ice_deepsilver_ore", 0, 0),
+            ("nightfall_mud_deepsilver_ore", 0, 0),
+            ("packed_nightfall_mud_deepsilver_ore", 0, 0),
+            ("grimstone_redstone_ore", 1, 5),
+            ("voidstone_redstone_ore", 1, 5),
+            ("eternal_ice_redstone_ore", 0, 0),
+            ("haze_ice_redstone_ore", 0, 0),
+        ];
+        assert_eq!(
+            ORE_EXPERIENCE.len(),
+            expected.len(),
+            "the table is not the carried ore set"
+        );
+        for (block, min, max) in expected {
+            let id = format!("eternal_starlight:{block}");
+            assert_eq!(
+                ore_experience(&id),
+                Some((min, max)),
+                "{block} does not sample the jar's experience"
+            );
+        }
+        assert_eq!(ore_experience("minecraft:stone"), None);
+    }
+
+    /// The draw covers the jar's whole range, uniformly enough to see every
+    /// value, and repeats for the same input.
+    #[test]
+    fn an_experience_draw_is_the_jars_uniform_range() {
+        let block = "eternal_starlight:grimstone_starlit_diamond_ore";
+        for (min, max) in [(0, 2), (3, 7), (1, 5), (0, 0)] {
+            let width = usize::try_from(max - min + 1).expect("a small range");
+            let mut seen = vec![0usize; width];
+            for x in 0..64 {
+                for z in 0..64 {
+                    let value = experience_draw(min, max, block, [x, 64, z]);
+                    assert!(
+                        (min..=max).contains(&value),
+                        "the draw {value} is outside {min}..={max}"
+                    );
+                    seen[usize::try_from(value - min).expect("in range")] += 1;
+                }
+            }
+            if max > min {
+                for (offset, count) in seen.iter().enumerate() {
+                    assert!(
+                        *count > 0,
+                        "the value {} never appeared over 4096 draws",
+                        min + i32::try_from(offset).expect("a small offset")
+                    );
+                }
+            }
+        }
+        assert_eq!(
+            experience_draw(3, 7, block, [1, 2, 3]),
+            experience_draw(3, 7, block, [1, 2, 3]),
+            "the draw is not deterministic"
         );
     }
 }

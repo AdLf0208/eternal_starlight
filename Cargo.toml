@@ -6,7 +6,7 @@
 #
 # Cargo's name and version are not the mod's identity: horizon-mod.toml is.
 name = "eternal_starlight"
-version = "0.2.0"
+version = "0.2.22"
 edition = "2024"
 license = "MIT"
 description = "Eternal Starlight for Horizon: the Starlight dimension, slice 1"

@@ -10,10 +10,19 @@ package still matches the jar.
 
 What moves, and why:
 
-* nine blocks — the small surface set plus the two blocks mining them yields;
+* seventeen blocks — the small surface set plus the blocks mining them yields
+  and the ore stage's four ores;
 * their blockstates, models, textures, item models, loot tables and names;
-* four biomes (the slice's) in 26.3's shape;
-* the noise settings, its material rule, its one density function and one noise.
+* fifteen biomes (the slice's) in 26.3's shape;
+* the noise settings, its material rule, its one density function and one noise;
+* the ore stage: all fourteen `minecraft:ore` configured features, their twenty
+  placed features (the upper/lower variants included) and the base-stone tag
+  they match.
+
+The world data travels as a **registered server data pack**, `assets/<ns>/datapack/`
+(a `pack.mcmeta` + a `data/` tree; `src/lib.rs::add_pack_finders`): a native
+package's own `data/` is passive content, and the level's worldgen registry reads
+only packs. Only the `horizon/` block declarations stay in the package's `data/`.
 
 Everything else in the jar is recorded as a gap in `notes.md`.
 
@@ -30,7 +39,9 @@ Adapters, each recorded in `ADAPTATIONS` below and in the package's manifest:
   outside the slice are pruned (they can never match: those biomes are not in
   the source's `possible_biomes`);
 * biomes take mob spawns as an attribute, carvers as an array and colours as hex;
-* 1.21.1's item models become 26.3 `assets/<ns>/items/<id>.json`.
+* 1.21.1's item models become 26.3 `assets/<ns>/items/<id>.json`;
+* 1.21.1's `configured_feature` files become 26.3's `worldgen/feature` with
+  their `config` object unwrapped into the flat 26.3 shape.
 
 `--check` rebuilds everything in memory and compares it with what is committed,
 and reports any file in the package that the carry did not produce.
@@ -53,10 +64,20 @@ JAR = (
 )
 NS = "eternal_starlight"
 
-# The nine blocks: the slice's surfaces (grimstone is the noise settings'
-# default block; the rest come from the material rule) and the two blocks
-# mining them drops. Templates are the vanilla blocks the mod's own classes
-# copy (`ESBlocks` `ofFullCopy`), so template behaviour matches the original.
+#: Where the world data becomes a server data pack. A native package's `data/` is merged as
+#: passive content; the level's worldgen registry reads only packs, and this port's generator
+#: asks for the feature stage, so `src/lib.rs::add_pack_finders` registers this directory (a
+#: `pack.mcmeta` plus a `data/` tree) as an always-active, hidden `ServerData` pack. It lives
+#: under `assets/` because the content preparer parses everything under the package's `data/`
+#: as content; only the `horizon/` registry declarations stay there.
+PACK_ROOT = f"assets/{NS}/datapack"
+
+# The eleven blocks: the slice's surfaces (grimstone is the noise settings'
+# default block; the rest come from the material rule, twilight_sand from its
+# warm-shore branch, dusted_gravel from its starlit-sea/spiral-kelp-forest
+# branch) and the blocks mining them drops. Templates are the vanilla blocks
+# the mod's own classes copy (`ESBlocks` `ofFullCopy`), so template behaviour
+# matches the original. The last four are the ore stage's ore blocks.
 BLOCKS = {
     "grimstone": "minecraft:stone",
     "cobbled_grimstone": "minecraft:cobblestone",
@@ -67,14 +88,210 @@ BLOCKS = {
     "packed_nightfall_mud": "minecraft:packed_mud",
     "voidstone": "minecraft:deepslate",
     "cobbled_voidstone": "minecraft:cobbled_deepslate",
+    # ESBlocks.java:529 `new ColoredFallingBlock(..., Properties.ofFullCopy(Blocks.SAND))`
+    "twilight_sand": "minecraft:sand",
+    # ESBlocks.java:541 `new ColoredFallingBlock(..., Properties.ofFullCopy(Blocks.GRAVEL)…)`
+    "dusted_gravel": "minecraft:gravel",
+    # ESBlocks.java:396 `ofFullCopy(Blocks.STONE).sound(SoundType.GLASS)…`
+    "eternal_ice": "minecraft:stone",
+    # ESBlocks.java:403 `ofFullCopy(Blocks.DEEPSLATE).sound(SoundType.GLASS)…`
+    "haze_ice": "minecraft:deepslate",
+    # ESBlocks.java:551 `new ColoredFallingBlock(..., ofFullCopy(Blocks.GRAVEL).mapColor(COLOR_PURPLE))`
+    "dimslag": "minecraft:gravel",
+    # ESBlocks.java:366 `new Block(ofFullCopy(Blocks.STONE_BRICKS).lightLevel(state -> 10))`
+    "glowing_grimstone": "minecraft:stone_bricks",
+    # ESBlocks.java:521 `new NightfallMudBlock(ofFullCopy(Blocks.MUD).lightLevel(state -> 15))`
+    "glowing_nightfall_mud": "minecraft:mud",
+    # ESBlocks.java:392 `new Block(ofFullCopy(Blocks.DEEPSLATE_BRICKS).mapColor(COLOR_BLACK).lightLevel(state -> 10))`
+    "glowing_voidstone": "minecraft:deepslate_bricks",
+    # The other nine minecraft:ore configured features' ore states. Templates are
+    # the vanilla blocks the mod's classes copy (ESBlocks.java at the upstream
+    # clone e5e69cc, read 2026-12-18 and recorded in notes.md).
+    # :426-428 `DropExperienceBlock(..., ofFullCopy(COAL_ORE|DEEPSLATE_COAL_ORE))`, light 8/4/3/2
+    "grimstone_starcore_ore": "minecraft:coal_ore",
+    "voidstone_starcore_ore": "minecraft:deepslate_coal_ore",
+    "eternal_ice_starcore_ore": "minecraft:coal_ore",
+    "haze_ice_starcore_ore": "minecraft:deepslate_coal_ore",
+    # :812-815 `DropExperienceBlock(..., ofFullCopy(DIAMOND_ORE|DEEPSLATE_DIAMOND_ORE))`
+    "grimstone_starlit_diamond_ore": "minecraft:diamond_ore",
+    "voidstone_starlit_diamond_ore": "minecraft:deepslate_diamond_ore",
+    "eternal_ice_starlit_diamond_ore": "minecraft:diamond_ore",
+    "haze_ice_starlit_diamond_ore": "minecraft:deepslate_diamond_ore",
+    # :819-824 `Block(ofFullCopy(COAL_ORE|DEEPSLATE_COAL_ORE|MUD|PACKED_MUD))`
+    "grimstone_deepsilver_ore": "minecraft:coal_ore",
+    "voidstone_deepsilver_ore": "minecraft:deepslate_coal_ore",
+    "eternal_ice_deepsilver_ore": "minecraft:coal_ore",
+    "haze_ice_deepsilver_ore": "minecraft:deepslate_coal_ore",
+    "nightfall_mud_deepsilver_ore": "minecraft:mud",
+    "packed_nightfall_mud_deepsilver_ore": "minecraft:packed_mud",
+    # :833-836 `DropExperienceBlock(..., ofFullCopy(COAL_ORE|DEEPSLATE_COAL_ORE|MUD|PACKED_MUD))`
+    "grimstone_malarite_ore": "minecraft:coal_ore",
+    "voidstone_malarite_ore": "minecraft:deepslate_coal_ore",
+    "nightfall_mud_malarite_ore": "minecraft:mud",
+    "packed_nightfall_mud_malarite_ore": "minecraft:packed_mud",
+    # :872-875 `DropExperienceBlock(..., ofFullCopy(COAL_ORE|DEEPSLATE_COAL_ORE))`
+    "grimstone_saltpeter_ore": "minecraft:coal_ore",
+    "voidstone_saltpeter_ore": "minecraft:deepslate_coal_ore",
+    "eternal_ice_saltpeter_ore": "minecraft:coal_ore",
+    "haze_ice_saltpeter_ore": "minecraft:deepslate_coal_ore",
+    # :911-914 `RedStoneOreBlock(ofFullCopy(REDSTONE_ORE|DEEPSLATE_REDSTONE_ORE))`
+    # and `Block(ofFullCopy(COAL_ORE|DEEPSLATE_COAL_ORE))` for the ice two
+    "grimstone_redstone_ore": "minecraft:redstone_ore",
+    "voidstone_redstone_ore": "minecraft:deepslate_redstone_ore",
+    "eternal_ice_redstone_ore": "minecraft:coal_ore",
+    "haze_ice_redstone_ore": "minecraft:deepslate_coal_ore",
 }
 
-# The slice's biomes, in the source's `possible_biomes` order.
+# The mod's own light-level overrides (`lightLevel(...)`), by block. The ice
+# family's SoundType.GLASS and MapColor.ICE are carried (ICE_FAMILY below); the
+# other map-colour overrides (dimslag purple, glowing_voidstone black) are not:
+# the declaration's map_color is an id into the engine's colour table and the
+# template's colour is the honest default; notes.md records it. The mud ores'
+# explicit strength is carried too (it changes mining).
+BLOCK_LIGHT = {
+    "glowing_grimstone": 10,
+    "glowing_nightfall_mud": 15,
+    "glowing_voidstone": 10,
+    "grimstone_starcore_ore": 8,
+    "voidstone_starcore_ore": 4,
+    "eternal_ice_starcore_ore": 3,
+    "haze_ice_starcore_ore": 2,
+}
+
+# The ore-stage resource items the ore loot tables drop, and the secondary
+# items `dimslag`/`dusted_gravel` roll for. All eight are plain
+# `new Item(new Item.Properties())` (ESItems.java at the upstream clone
+# e5e69cc: starcore :329, dusted_shard :450, starlit_diamond :753,
+# raw_deepsilver :781, deepsilver_nugget :783, malarite :841,
+# saltpeter_powder :979, oxidized_golem_steel_nugget :1266): no components,
+# stack 64, common rarity, so the declaration copies vanilla's plain stick
+# item.
+ITEMS = {
+    "raw_deepsilver": "minecraft:stick",
+    "malarite": "minecraft:stick",
+    "saltpeter_powder": "minecraft:stick",
+    "starcore": "minecraft:stick",
+    "starlit_diamond": "minecraft:stick",
+    "deepsilver_nugget": "minecraft:stick",
+    "oxidized_golem_steel_nugget": "minecraft:stick",
+    "dusted_shard": "minecraft:stick",
+}
+
+# The mod's sound and map-colour overrides on the ice family (ESBlocks.java at
+# the upstream clone e5e69cc): eternal_ice :396 and haze_ice :403 are
+# `ofFullCopy(...).sound(SoundType.GLASS).mapColor(MapColor.ICE)`, and so are
+# their ten ores (428/429 starcore, 814/815 starlit diamond, 821/822
+# deepsilver, 874/875 saltpeter, 913/914 redstone). `sounds` names a vanilla
+# block with the same SoundType; `map_color` is MapColor.ICE's id - the
+# engine's MAP_COLORS[5] is 0xA0A0FF, the colour MapColor.ICE carries.
+ICE_FAMILY = {
+    "eternal_ice",
+    "haze_ice",
+    "eternal_ice_deepsilver_ore",
+    "haze_ice_deepsilver_ore",
+    "eternal_ice_starcore_ore",
+    "haze_ice_starcore_ore",
+    "eternal_ice_starlit_diamond_ore",
+    "haze_ice_starlit_diamond_ore",
+    "eternal_ice_saltpeter_ore",
+    "haze_ice_saltpeter_ore",
+    "eternal_ice_redstone_ore",
+    "haze_ice_redstone_ore",
+}
+ICE_SOUND = "minecraft:glass"
+ICE_MAP_COLOR = 5
+
+# Declarations whose mod class overrides the template's gameplay numbers:
+# `strength(3.0F)` on the mud ores, `strength(4.0F)` on the packed-mud ones,
+# each with `requiresCorrectToolForDrops()` (ESBlocks.java:823-824, :835-836).
+BLOCK_PROPERTIES = {
+    "nightfall_mud_deepsilver_ore": {
+        "hardness": 3.0,
+        "explosion_resistance": 3.0,
+        "requires_tool": True,
+    },
+    "packed_nightfall_mud_deepsilver_ore": {
+        "hardness": 4.0,
+        "explosion_resistance": 4.0,
+        "requires_tool": True,
+    },
+    "nightfall_mud_malarite_ore": {
+        "hardness": 3.0,
+        "explosion_resistance": 3.0,
+        "requires_tool": True,
+    },
+    "packed_nightfall_mud_malarite_ore": {
+        "hardness": 4.0,
+        "explosion_resistance": 4.0,
+        "requires_tool": True,
+    },
+}
+
+# The ore stage: every `minecraft:ore` configured feature the jar has, and
+# every placed feature that runs one (the upper/lower variants of the six deep
+# ores included). Their targets are blocks or tags this package carries, so the
+# pin's vanilla ore decoder expresses them all; the states they write are in
+# BLOCKS above (or already carried: nightfall_dirt, twilight_sand, and the
+# vanilla stone/deepslate two).
+ORE_CONFIGURED = [
+    "deepsilver_ore",
+    "deepslate_ore",
+    "dimslag_ore",
+    "glowing_grimstone_ore",
+    "glowing_nightfall_mud_ore",
+    "glowing_voidstone_ore",
+    "malarite_ore",
+    "nightfall_dirt_ore",
+    "redstone_ore",
+    "saltpeter_ore",
+    "sand_ore",
+    "starcore_ore",
+    "starlit_diamond_ore",
+    "stone_ore",
+]
+ORE_PLACED = [
+    "deepslate_ore",
+    "dimslag_ore",
+    "glowing_grimstone_ore",
+    "glowing_nightfall_mud_ore",
+    "glowing_voidstone_ore",
+    "lower_deepsilver_ore",
+    "lower_malarite_ore",
+    "lower_redstone_ore",
+    "lower_saltpeter_ore",
+    "lower_starcore_ore",
+    "lower_starlit_diamond_ore",
+    "nightfall_dirt_ore",
+    "sand_ore",
+    "stone_ore",
+    "upper_deepsilver_ore",
+    "upper_malarite_ore",
+    "upper_redstone_ore",
+    "upper_saltpeter_ore",
+    "upper_starcore_ore",
+    "upper_starlit_diamond_ore",
+]
+
+# The slice's biomes, in the source's `possible_biomes` order. ether_river and
+# shimmer_river are not here: they have no parameter rows (the source's
+# `rivers` density lookup selects them) and this port does not carry that
+# lookup; notes.md records the gap.
 BIOMES = [
     "starlight_forest",
     "starlight_dense_forest",
     "glimmer_scrubland",
     "dark_swamp",
+    "icy_sea",
+    "grim_shore",
+    "starlight_taiga",
+    "scarlet_forest",
+    "umbral_plains",
+    "starlit_sky",
+    "warm_shore",
+    "starlit_sea",
+    "spiral_kelp_forest",
+    "lucent_mycelium_isle",
+    "starlight_permafrost_forest",
 ]
 
 # Vanilla placed features a carried biome names; kept only if 26.3 still has them.
@@ -86,10 +303,18 @@ VANILLA_FEATURES = {
 
 ADAPTATIONS = [
     "blocks: declarations use the vanilla template the mod's class copies",
-    "loot: 26.3 shape (condition tool/can_silk_touch, survives_explosion); drop is the jar's non-silk item",
-    "assets: textures and models verbatim; 1.21.1 item models become 26.3 assets/<ns>/items/<id>.json",
+    "blocks: the mod's lightLevel overrides carried as properties.light; the ice family's SoundType.GLASS and MapColor.ICE as properties.sounds/map_color; other mapColor overrides not (the declaration takes an id, the template's colour is kept)",
+    "items: the eight carried items (the five ore resources and dimslag/dusted_gravel's three bonus drops) as plain items (template minecraft:stick: no components, stack 64), with their models, textures and names",
+    "loot: the jar's own structure kept (alternatives, set_count/apply_bonus ore_drops/explosion_decay); 26.3's loot upgrade applied (condition->type, conditions->condition, functions->modifier, function->type) and its silk-touch match_tool condition becomes the pin predicate minecraft:tool/can_silk_touch (the pin reads only predicate.items)",
+    "loot: a leaf naming a mod item outside the slice is pruned; every item of the ore and bonus tables is carried, so no leaf of them is pruned (dimslag keeps table_bonus -> [random_chance oxidized nugget, deepsilver nugget], dusted_gravel its shard)",
+    "assets: textures and models verbatim (a texture's .png.mcmeta with it); 1.21.1 item models become 26.3 assets/<ns>/items/<id>.json",
     "biomes: spawners/spawn_costs -> minecraft:gameplay/natural_mob_spawns; carvers -> array; colours -> hex",
-    "biomes: mod spawners (Java entity types) dropped; mod feature entries dropped (Java feature types)",
+    "biomes: mod spawners (Java entity types) dropped; mod feature entries dropped (Java feature types) except the ore stage's carried placed features",
+    "features: 1.21.1 worldgen/configured_feature -> 26.3 worldgen/feature; the `config` object unwrapped into the flattened 26.3 shape; block states by id",
+    "tags: base_stone_starlight keeps vanilla and carried blocks only (radianite is outside the slice, and a missing required entry drops the whole tag)",
+    "heightmap tags: the mod's blocks join minecraft:blocks_motion_in_heightmap and _no_leaves - a block outside them is air to OCEAN_FLOOR/MOTION_BLOCKING, so the ore stage's floor precheck and freeze_top_layer saw an empty column (measured at 7ec3f5b: OCEAN_FLOOR 27 where the surface is 64; not from the jar, a campaign fix)",
+    "mining tags: the jar's mineable/<tool> and needs_*_tool entries for the carried blocks only - a carried block outside them is in no mineable tag, so no tool is correct for it and a requiresCorrectToolForDrops block drops nothing (measured at 7ec3f5b: a diamond pickaxe on the ores took 306 ticks and dropped nothing)",
+    "vanilla tags: the jar's dirt/sand/animals_spawnable_on/smelts_to_glass/mushroom_grow_block/mangrove_* entries for the carried blocks only, in the passive tree like the mining tags (the level's survival rules read the game's own tags; a missing required entry drops the whole tag)",
     "noise settings: eight-field 26.3 router, named material_rule, no aquifers",
     "noise settings: temperature/vegetation inline shifted_noise -> minecraft:overworld/temperature|vegetation",
     "material rule: eternal_starlight:on_surface -> minecraft:above_preliminary_surface",
@@ -97,7 +322,6 @@ ADAPTATIONS = [
     "density: y_clamped_gradient -> gradient; flat_cache/cache_2d -> cache; argument1/2 -> left/right",
     "noise: firstOctave/amplitudes -> base_octave/base_amplitude",
 ]
-
 
 def jar() -> zipfile.ZipFile:
     return zipfile.ZipFile(JAR)
@@ -199,15 +423,21 @@ def biome(name: str, report: list[str]) -> dict:
             kept[key] = hex_color(effects[key])
     features = []
     dropped = 0
+    kept = 0
+    # The carried ore placed features are the one mod feature family the pin
+    # can express (vanilla placements, carried blocks), so their step entries
+    # are kept; every other mod feature entry is a Java type and drops.
+    carried_features = {f"{NS}:{name}" for name in ORE_PLACED}
     for step in source.get("features", []):
         entries = []
         for feature in step:
-            if feature in VANILLA_FEATURES:
+            if feature in VANILLA_FEATURES or feature in carried_features:
                 entries.append(feature)
+                kept += 1
             else:
                 dropped += 1
         features.append(entries)
-    report.append(f"biome {name}: {dropped} mod feature entries dropped")
+    report.append(f"biome {name}: {dropped} mod feature entries dropped, {kept} kept")
     report.append(f"biome {name}: mod spawners dropped (Java entity types)")
     return {
         "attributes": attributes,
@@ -227,7 +457,17 @@ def material_rule(report: list[str]) -> dict:
     bedrock = sequence[0]
     bands = sequence[4]
     voidstone = sequence[5]
-    report.append("material rule: abyss, permafrost, sea and desert branches pruned")
+    # The permafrost branch (sequence[3]) names starlight_permafrost_forest and
+    # permafrost_peaks; only the first is carried, so its biome_is list keeps
+    # exactly that name (the same prune as every other branch keeps). Its
+    # block sequence is the jar's own: haze ice over the absolute 0..=8 floor,
+    # eternal ice for the rest of the column the surface section did not take.
+    permafrost = sequence[3]
+    permafrost["if_true"]["biome_is"] = [
+        name for name in permafrost["if_true"]["biome_is"]
+        if name in {f"{NS}:{biome}" for biome in BIOMES}
+    ]
+    report.append("material rule: abyss, sea and desert branches pruned; twilight-sand branch kept for warm_shore, dusted-gravel for starlit_sea and spiral_kelp_forest, permafrost for starlight_permafrost_forest")
     report.append("material rule: eternal_starlight:on_surface -> above_preliminary_surface")
 
     def block(name: str) -> dict:
@@ -247,30 +487,59 @@ def material_rule(report: list[str]) -> dict:
     def swamp() -> dict:
         return {"type": "minecraft:biome", "biome_is": f"{NS}:dark_swamp"}
 
+    # The jar's twilight-sand branch names crystallized_desert, shimmer_river,
+    # ether_river and warm_shore; only warm_shore is carried, so the condition
+    # keeps exactly that name (the same prune as every other branch).
+    def sand() -> dict:
+        return {"type": "minecraft:biome", "biome_is": f"{NS}:warm_shore"}
+
+    # The jar's dusted-gravel condition names starlit_sea, spiral_kelp_forest
+    # (top and filler) and lush_shallow_sea (filler); the first two are
+    # carried, so the condition keeps exactly those names.
+    def dusted() -> dict:
+        return {
+            "type": "minecraft:biome",
+            "biome_is": [f"{NS}:starlit_sea", f"{NS}:spiral_kelp_forest"],
+        }
+
     top = condition(
         {"type": "minecraft:stone_depth", "offset": 0, "add_surface_depth": False,
          "secondary_depth_range": 0, "surface_type": "floor"},
-        condition(
-            water(),
-            {"type": "minecraft:sequence", "sequence": [
-                condition(swamp(), block("fantasy_grass_block")),
-                block("nightfall_grass_block"),
-            ]},
-        ),
+        {"type": "minecraft:sequence", "sequence": [
+            condition(dusted(), block("dusted_gravel")),
+            condition(
+                water(),
+                {"type": "minecraft:sequence", "sequence": [
+                    condition(sand(), block("twilight_sand")),
+                    condition(swamp(), block("fantasy_grass_block")),
+                    block("nightfall_grass_block"),
+                ]},
+            ),
+        ]},
     )
     filler = condition(
         {"type": "minecraft:stone_depth", "offset": 0, "add_surface_depth": True,
          "secondary_depth_range": 0, "surface_type": "floor"},
         {"type": "minecraft:sequence", "sequence": [
+            condition(sand(), block("twilight_sand")),
+            condition(dusted(), block("dusted_gravel")),
             condition(swamp(), block("nightfall_mud")),
             block("nightfall_dirt"),
         ]},
     )
-    surface = condition({"type": "minecraft:above_preliminary_surface"},
-                        {"type": "minecraft:sequence", "sequence": [top, filler]})
+    surface = condition(
+        {
+            "type": "minecraft:not",
+            "invert": {"type": "minecraft:biome", "biome_is": f"{NS}:grim_shore"},
+        },
+        condition({"type": "minecraft:above_preliminary_surface"},
+                  {"type": "minecraft:sequence", "sequence": [top, filler]}),
+    )
+    report.append("material rule: not biome_is(grim_shore, solaris_isles) -> not biome_is(grim_shore) (solaris_isles outside the slice)")
+    report.append("material rule: dusted-gravel branch kept for starlit_sea and spiral_kelp_forest (lush_shallow_sea outside the slice)")
     return {
         "type": "minecraft:sequence",
-        "sequence": [bedrock, surface, bands, voidstone],
+        "sequence": [bedrock, surface, permafrost, bands, voidstone],
     }
 
 
@@ -341,41 +610,226 @@ def noise(report: list[str]) -> dict:
     return result
 
 
-def loot(name: str, archive: zipfile.ZipFile) -> dict:
+# The vanilla mining tags the jar's blocks join. A carried block outside them is
+# in no mineable tag, so no tool is correct for it: a `requiresCorrectToolForDrops`
+# block then never drops and awards no experience (measured: a diamond pickaxe on
+# the ores took 306 ticks and dropped nothing). Entries naming blocks outside the
+# slice are dropped, as in base_stone_tag (a missing required entry drops the tag).
+MINING_TAGS = (
+    "mineable/axe",
+    "mineable/hoe",
+    "mineable/pickaxe",
+    "mineable/shovel",
+    "needs_diamond_tool",
+    "needs_iron_tool",
+    "needs_stone_tool",
+)
+
+#: The jar's other vanilla block tags the carried blocks join: the behaviour tags
+#: the game reads (`dirt` and `sand` through `substrate_overworld`/
+#: `supports_cactus`, the rest directly). Measured at 7ec3f5b: the level's
+#: survival rules read the game's own tags (passive, like the mining tags), so
+#: they stay in the package's tree rather than the world pack.
+VANILLA_TAGS = (
+    "dirt",
+    "sand",
+    "animals_spawnable_on",
+    "smelts_to_glass",
+    "mushroom_grow_block",
+    "mangrove_logs_can_grow_through",
+    "mangrove_roots_can_grow_through",
+)
+
+
+def filtered_vanilla_tag(tag: str, report: list[str], label: str) -> dict | None:
+    """One vanilla block tag of the jar, filtered to what the package carries.
+
+    A required entry naming a block the game does not have makes the whole tag
+    fail to load (the pin's `build_tags` drops it with a warning), so entries
+    outside the slice are pruned; vanilla entries are kept (the game merges).
+    """
+    path = f"data/minecraft/tags/block/{tag}.json"
+    try:
+        source = load(jar(), path)
+    except KeyError:
+        return None
+    kept = []
+    dropped = 0
+    for value in source["values"]:
+        if isinstance(value, str) and value.startswith(f"{NS}:"):
+            if value.split(":", 1)[1] in BLOCKS:
+                kept.append(value)
+            else:
+                dropped += 1
+        else:
+            kept.append(value)
+    if not kept:
+        return None
+    report.append(
+        f"{label} {tag}: {len(kept)} carried entries, {dropped} outside the slice pruned"
+    )
+    return {"values": kept}
+
+
+def mining_tags(report: list[str]) -> dict[str, dict]:
+    """The jar's mining-tag entries for the carried blocks, one tag file each."""
+    tags = {}
+    for tag in MINING_TAGS:
+        filtered = filtered_vanilla_tag(tag, report, "mining tag")
+        if filtered is not None:
+            tags[f"data/minecraft/tags/block/{tag}.json"] = filtered
+    return tags
+
+
+def vanilla_tags(report: list[str]) -> dict[str, dict]:
+    """The jar's other vanilla block tags for the carried blocks, one file each."""
+    tags = {}
+    for tag in VANILLA_TAGS:
+        filtered = filtered_vanilla_tag(tag, report, "vanilla tag")
+        if filtered is not None:
+            tags[f"data/minecraft/tags/block/{tag}.json"] = filtered
+    return tags
+
+
+def base_stone_tag(report: list[str]) -> dict:
+    """The base-stone block tag dimslag's ore matches, pruned to what the package has.
+
+    A required tag entry naming a block the game does not have makes the whole
+    tag fail to load (the pin's `build_tags` drops it with a warning), and
+    dimslag's `tag_match` target would then match nothing. `radianite` is
+    outside this slice; every other entry is vanilla (`stone`, `deepslate`) or
+    carried.
+    """
+    source = load(jar(), f"data/{NS}/tags/block/base_stone_starlight.json")
+    values = []
+    dropped = []
+    for value in source["values"]:
+        name = value if isinstance(value, str) else value.get("id", "")
+        if name.startswith(f"{NS}:") and name.split(":", 1)[1] not in BLOCKS:
+            dropped.append(name)
+            continue
+        values.append(value)
+    report.append(
+        "tag base_stone_starlight: " + ", ".join(dropped) + " pruned (outside the slice)"
+    )
+    return {"values": values}
+
+
+def feature(name: str, report: list[str]) -> dict:
+    """A 1.21.1 configured feature in 26.3's form.
+
+    26.3's feature codec is flat: the 1.21.1 `config` object's fields sit beside
+    `type`, and block states are ids (`{"id": ..., "properties": ...}` or a bare
+    id), which `states` converts. Nothing else of these five changes: their
+    target predicates (`minecraft:block_match`, `minecraft:tag_match`) and their
+    numeric fields have the same names at 26.3.
+    """
+    source = load(jar(), f"data/{NS}/worldgen/configured_feature/{name}.json")
+    result = {}
+    for key, value in source.items():
+        if key == "config":
+            result.update(value)
+        else:
+            result[key] = value
+    report.append(f"feature {name}: config unwrapped (26.3's flat shape)")
+    return states(result)
+
+
+def placed_feature(name: str) -> dict:
+    """A 1.21.1 placed feature: 26.3 keeps the shape.
+
+    `count`, `in_square`, `height_range` (`above_bottom`/`below_top`/`absolute`
+    anchors) and `biome` all decode at this pin (`horizon-world/.../placement.rs`).
+    """
+    return states(load(jar(), f"data/{NS}/worldgen/placed_feature/{name}.json"))
+
+
+def loot(name: str, archive: zipfile.ZipFile, report: list[str]) -> dict:
+    """The jar's block loot table, carried in 26.3's shape.
+
+    The jar's own structure is kept (alternatives, conditions, the
+    set_count/apply_bonus/explosion_decay modifiers - the server loot engine
+    reads all of them at this pin). The conversions are the pin's own loot
+    upgrade rules (`horizon-port-pack` `carry.rs`: `upgrade_loot` /
+    `upgrade_condition`): a condition object's `condition` key becomes `type`,
+    a `conditions` list becomes one `condition` (an `all_of` when there is more
+    than one), `functions` becomes `modifier` with each `function` renamed
+    `type`, and the silk-touch `match_tool` predicate becomes the pin's
+    `minecraft:tool/can_silk_touch`. One campaign rule on top: a leaf naming a
+    mod item the package does not carry is pruned (an entry for an item the
+    game does not have is dead data), and its alternatives keeps the remaining
+    siblings so the guaranteed drop survives.
+    """
+    carried = set(BLOCKS) | set(ITEMS)
     source = load(archive, f"data/{NS}/loot_table/blocks/{name}.json")
-    drop = name
+
+    def condition(c):
+        if not isinstance(c, dict):
+            return c
+        out = dict(c)
+        kind = out.pop("condition", None)
+        if kind is not None and "type" not in out:
+            out["type"] = kind
+        if out.get("type") == "minecraft:match_tool":
+            predicate = json.dumps(out.get("predicate", {}))
+            if "minecraft:silk_touch" in predicate:
+                return "minecraft:tool/can_silk_touch"
+        if "term" in out:
+            out["term"] = condition(out["term"])
+        if "terms" in out:
+            out["terms"] = [condition(t) for t in out["terms"]]
+        return out
+
+    def conditions(cs):
+        converted = [condition(c) for c in cs]
+        if len(converted) == 1:
+            return converted[0]
+        return {"type": "minecraft:all_of", "terms": converted}
+
+    def convert(entry: dict) -> dict | None:
+        out = {}
+        for key, value in entry.items():
+            if key == "conditions":
+                out["condition"] = conditions(value)
+            elif key == "functions":
+                modifiers = []
+                for function in value:
+                    function = dict(function)
+                    if "function" in function and "type" not in function:
+                        function["type"] = function.pop("function")
+                    if "conditions" in function:
+                        function["condition"] = conditions(function.pop("conditions"))
+                    modifiers.append(function)
+                out["modifier"] = modifiers
+            elif key == "children":
+                children = [convert(child) for child in value]
+                out["children"] = [child for child in children if child is not None]
+            else:
+                out[key] = value
+        item = out.get("name", "")
+        if item.startswith(f"{NS}:") and item.split(":", 1)[1] not in carried:
+            report.append(
+                f"loot {name}: {item} is an item outside the slice -> entry pruned"
+            )
+            return None
+        if "children" in out and not out["children"]:
+            return None
+        return out
+
+    result = dict(source)
+    result["pools"] = []
     for pool in source.get("pools", []):
-        for entry in pool.get("entries", []):
-            for child in entry.get("children", []):
-                conditions = child.get("conditions", [])
-                if any(c.get("condition") == "minecraft:survives_explosion" for c in conditions):
-                    drop = child["name"].split(":")[-1]
-    return {
-        "type": "minecraft:block",
-        "pools": [
-            {
-                "entries": [
-                    {
-                        "type": "minecraft:alternatives",
-                        "children": [
-                            {
-                                "type": "minecraft:item",
-                                "condition": "minecraft:tool/can_silk_touch",
-                                "name": f"{NS}:{name}",
-                            },
-                            {
-                                "type": "minecraft:item",
-                                "condition": {"type": "minecraft:survives_explosion"},
-                                "name": f"{NS}:{drop}",
-                            },
-                        ],
-                    }
-                ],
-                "rolls": 1,
-            }
-        ],
-        "random_sequence": f"{NS}:blocks/{name}",
-    }
+        converted = {key: value for key, value in pool.items() if key != "entries"}
+        if "conditions" in converted:
+            converted["condition"] = conditions(converted.pop("conditions"))
+        converted["entries"] = [
+            entry
+            for entry in (convert(raw) for raw in pool.get("entries", []))
+            if entry is not None
+        ]
+        if converted["entries"]:
+            result["pools"].append(converted)
+    return result
 
 
 def model_closure(archive: zipfile.ZipFile, block: str):
@@ -425,11 +879,18 @@ def build() -> tuple[dict[str, bytes], list[str]]:
     archive = jar()
 
     for block in BLOCKS:
-        files[f"data/{NS}/horizon/block/{block}.json"] = dump(
-            {"template": BLOCKS[block], "item": True}
-        )
+        declaration = {"template": BLOCKS[block], "item": True}
+        properties = dict(BLOCK_PROPERTIES.get(block, {}))
+        if block in BLOCK_LIGHT:
+            properties["light"] = BLOCK_LIGHT[block]
+        if block in ICE_FAMILY:
+            properties["sounds"] = ICE_SOUND
+            properties["map_color"] = ICE_MAP_COLOR
+        if properties:
+            declaration["properties"] = properties
+        files[f"data/{NS}/horizon/block/{block}.json"] = dump(declaration)
         files[f"data/{NS}/loot_table/blocks/{block}.json"] = dump(
-            loot(block, archive)
+            loot(block, archive, report)
         )
         files[f"assets/{NS}/blockstates/{block}.json"] = read(
             archive, f"assets/{NS}/blockstates/{block}.json"
@@ -448,11 +909,32 @@ def build() -> tuple[dict[str, bytes], list[str]]:
             files[f"assets/{NS}/models/{model.split(':', 1)[1]}.json"] = data
         for texture, data in textures.items():
             files[f"assets/{NS}/textures/{texture}.png"] = data
+            # An animated texture keeps its frame metadata beside it.
+            meta = f"assets/{NS}/textures/{texture}.png.mcmeta"
+            if meta in archive.namelist():
+                files[meta] = read(archive, meta)
 
     lang = load(archive, f"assets/{NS}/lang/en_us.json")
     names = {}
     for block in BLOCKS:
         key = f"block.{NS}.{block}"
+        if key not in lang:
+            raise SystemExit(f"jar lang has no {key}")
+        names[key] = lang[key]
+    for item in ITEMS:
+        # Every carried item: a declaration (a plain vanilla item's
+        # components), its item definition, its model and texture, and its name.
+        files[f"data/{NS}/horizon/item/{item}.json"] = dump({"template": ITEMS[item]})
+        files[f"assets/{NS}/models/item/{item}.json"] = read(
+            archive, f"assets/{NS}/models/item/{item}.json"
+        )
+        files[f"assets/{NS}/items/{item}.json"] = dump(
+            {"model": {"type": "minecraft:model", "model": f"{NS}:item/{item}"}}
+        )
+        files[f"assets/{NS}/textures/item/{item}.png"] = read(
+            archive, f"assets/{NS}/textures/item/{item}.png"
+        )
+        key = f"item.{NS}.{item}"
         if key not in lang:
             raise SystemExit(f"jar lang has no {key}")
         names[key] = lang[key]
@@ -474,7 +956,97 @@ def build() -> tuple[dict[str, bytes], list[str]]:
         density_function(report)
     )
     files[f"data/{NS}/worldgen/noise/depth_offset.json"] = dump(noise(report))
-    return files, report
+    # The ore stage: every minecraft:ore configured feature and every placed
+    # feature that runs one, plus the base-stone tag they match.
+    for name in ORE_CONFIGURED:
+        files[f"data/{NS}/worldgen/feature/{name}.json"] = dump(feature(name, report))
+    for name in ORE_PLACED:
+        files[f"data/{NS}/worldgen/placed_feature/{name}.json"] = dump(placed_feature(name))
+    files[f"data/{NS}/tags/block/base_stone_starlight.json"] = dump(base_stone_tag(report))
+    # The mod's blocks must join vanilla's motion-blocking heightmap tags: a
+    # block outside them is air to OCEAN_FLOOR/MOTION_BLOCKING, so the ore
+    # stage's floor precheck and freeze_top_layer saw an empty column
+    # (measured at 7ec3f5b: OCEAN_FLOOR read 27 where the surface is 64).
+    for tag in (
+        "blocks_motion_in_heightmap",
+        "blocks_motion_in_heightmap_no_leaves",
+    ):
+        files[f"data/minecraft/tags/block/{tag}.json"] = dump(
+            {"values": [f"{NS}:{block}" for block in sorted(BLOCKS)]}
+        )
+    report.append(
+        "heightmap tags: the mod's blocks join minecraft:blocks_motion_in_heightmap and _no_leaves (campaign fix, not the jar's)"
+    )
+    # The jar's mining-tag entries for the carried blocks (mineable/<tool>,
+    # needs_*_tool): without them no tool is correct and the ores drop nothing.
+    for path, tag in mining_tags(report).items():
+        files[path] = dump(tag)
+    # The jar's other vanilla block tags for the carried blocks (dirt, sand,
+    # animals_spawnable_on, smelts_to_glass, mushroom_grow_block, the two
+    # mangrove ones): sugar cane and cactus survival, huge mushrooms, animal
+    # spawns and mangrove growth read them.
+    for path, tag in vanilla_tags(report).items():
+        files[path] = dump(tag)
+    report.append(
+        "ore stage: all 14 minecraft:ore configured features and their 20 placed features carried (the upper/lower variants included)"
+    )
+    return in_pack(files), report
+
+
+#: World data that must stay in the package's own `data/` tree instead of the world pack:
+#: the mining block tags and the other vanilla block tags the carried blocks join. The
+#: level's tool rules and survival rules read the game's block tags
+#: (`Items.block_tags`, the survival registry's tag table, both loaded from the game's
+#: resource root), not a world's data packs, so a pack-carried copy never reaches them
+#: (measured: the ores stayed at hand speed, 306 ticks, and dropped nothing with a
+#: pack-carried tag).
+#:
+#: `dirt` is read by two tables: the level's survival rules (the resource root, above)
+#: and the huge-mushroom feature's `can_place_on` predicate, which is a worldgen
+#: predicate bound to the generator's tags from the world pack stack. The same bytes
+#: are carried to both trees for it.
+PASSIVE_PATHS = (
+    "data/minecraft/tags/block/mineable/",
+    "data/minecraft/tags/block/needs_",
+    *(f"data/minecraft/tags/block/{tag}.json" for tag in VANILLA_TAGS),
+)
+DUAL_PATH_TAGS = ("dirt",)
+
+
+def in_pack(files: dict[str, bytes]) -> dict[str, bytes]:
+    """Route the world data into the registered pack; keep the registry declarations passive.
+
+    Everything under `data/` except `data/<ns>/horizon/` is world data (worldgen registries and
+    loot tables) and is invisible to the game in a native package's own tree; the `horizon/`
+    files are the registry declarations the content loader reads there. The mining tags are
+    the exception: the item tool rules read the game's own tags, so they stay passive.
+    """
+    pack: dict[str, bytes] = {}
+    for path, data in files.items():
+        passive = path.startswith(f"data/{NS}/horizon/") or path.startswith(PASSIVE_PATHS)
+        if path.startswith("data/") and not passive:
+            pack[f"{PACK_ROOT}/{path}"] = data
+        else:
+            pack[path] = data
+    # `dirt` feeds two readers: the passive copy above is the level's survival
+    # rules; the generator's huge-mushroom `can_place_on` reads the world pack's
+    # tags, so the same bytes go there too.
+    for tag in DUAL_PATH_TAGS:
+        path = f"data/minecraft/tags/block/{tag}.json"
+        if path in files:
+            pack[f"{PACK_ROOT}/{path}"] = files[path]
+    # The pack's declaration: format 121 is 26.3's `DATA_PACK_FORMAT`.
+    pack[f"{PACK_ROOT}/pack.mcmeta"] = dump(
+        {
+            "pack": {
+                "description": "Eternal Starlight: worldgen and loot",
+                "pack_format": 121,
+                "min_format": [121, 0],
+                "max_format": [121, 0],
+            }
+        }
+    )
+    return pack
 
 
 CARRY_DIRS = ("assets", "data")

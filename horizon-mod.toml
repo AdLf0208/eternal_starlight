@@ -1,11 +1,17 @@
 id = "eternal_starlight"
 name = "Eternal Starlight"
-version = "0.2.0"
-description = """A port of Eternal Starlight for Horizon, slice 1: the Starlight dimension exists,
+version = "0.2.22"
+description = """A port of Eternal Starlight for Horizon: the Starlight dimension exists,
 is enterable and generates. The dimension is registered over the mod's own noise settings and
-parameters, with its own surface material rule and four of its biomes (starlight forest, dense
-forest, glimmer scrubland, dark swamp) and the blocks those surfaces use. Its other nineteen
-biomes, its structures, its plants and ores, its mobs and its client effects are recorded gaps."""
+parameters, with its own surface material rule and fifteen of its biomes (starlight forest, dense
+forest, glimmer scrubland, dark swamp, icy sea, grim shore, starlight taiga, scarlet forest,
+umbral plains, starlit sky, warm shore, starlit sea, spiral kelp forest, lucent mycelium isle,
+starlight permafrost forest), the blocks those surfaces use and the ore stage's fourteen
+configured features (the five one-block ores dimslag, glowing grimstone, glowing nightfall mud,
+glowing voidstone and sand, and the deepsilver, malarite, redstone, saltpeter, starcore and
+starlit diamond ores with their upper/lower variants). The ores' experience drops are the jar's
+own ranges, answered by a block part (`exp_drop`). Its other eight biomes, its structures,
+its plants, its mobs and its client effects are recorded gaps."""
 authors = ["LeoMinecraftModding", "AdLf0208"]
 # A native mod: Rust in src/, compiled by the launcher against the game build [native] pins,
 # beside data/ and assets/. The id is the resource namespace and the only identity: Cargo's
@@ -19,5 +25,5 @@ capabilities = ["registries"]
 
 [native]
 game = "26.3"
-horizon = "0b14f8acfd97fa2c750e42795249dcc981178ca4"
+horizon = "7ec3f5b46c2cd06bff377e8080bffef3e7edff19"
 mixins = "e59da9094f0c2fdda6c627fe9eff22dec6a906f0"

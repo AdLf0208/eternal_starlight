@@ -1,0 +1,49 @@
+{
+  "type": "minecraft:ore",
+  "discard_chance_on_air_exposure": 0.0,
+  "size": 10,
+  "targets": [
+    {
+      "state": "eternal_starlight:grimstone_deepsilver_ore",
+      "target": {
+        "block": "eternal_starlight:grimstone",
+        "predicate_type": "minecraft:block_match"
+      }
+    },
+    {
+      "state": "eternal_starlight:voidstone_deepsilver_ore",
+      "target": {
+        "block": "eternal_starlight:voidstone",
+        "predicate_type": "minecraft:block_match"
+      }
+    },
+    {
+      "state": "eternal_starlight:eternal_ice_deepsilver_ore",
+      "target": {
+        "block": "eternal_starlight:eternal_ice",
+        "predicate_type": "minecraft:block_match"
+      }
+    },
+    {
+      "state": "eternal_starlight:haze_ice_deepsilver_ore",
+      "target": {
+        "block": "eternal_starlight:haze_ice",
+        "predicate_type": "minecraft:block_match"
+      }
+    },
+    {
+      "state": "eternal_starlight:nightfall_mud_deepsilver_ore",
+      "target": {
+        "block": "eternal_starlight:nightfall_mud",
+        "predicate_type": "minecraft:block_match"
+      }
+    },
+    {
+      "state": "eternal_starlight:packed_nightfall_mud_deepsilver_ore",
+      "target": {
+        "block": "eternal_starlight:packed_nightfall_mud",
+        "predicate_type": "minecraft:block_match"
+      }
+    }
+  ]
+}

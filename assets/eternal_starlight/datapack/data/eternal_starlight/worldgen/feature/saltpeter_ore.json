@@ -1,0 +1,35 @@
+{
+  "type": "minecraft:ore",
+  "discard_chance_on_air_exposure": 0.0,
+  "size": 20,
+  "targets": [
+    {
+      "state": "eternal_starlight:grimstone_saltpeter_ore",
+      "target": {
+        "block": "eternal_starlight:grimstone",
+        "predicate_type": "minecraft:block_match"
+      }
+    },
+    {
+      "state": "eternal_starlight:voidstone_saltpeter_ore",
+      "target": {
+        "block": "eternal_starlight:voidstone",
+        "predicate_type": "minecraft:block_match"
+      }
+    },
+    {
+      "state": "eternal_starlight:eternal_ice_saltpeter_ore",
+      "target": {
+        "block": "eternal_starlight:eternal_ice",
+        "predicate_type": "minecraft:block_match"
+      }
+    },
+    {
+      "state": "eternal_starlight:haze_ice_saltpeter_ore",
+      "target": {
+        "block": "eternal_starlight:haze_ice",
+        "predicate_type": "minecraft:block_match"
+      }
+    }
+  ]
+}

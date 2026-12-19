@@ -1,0 +1,36 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "rolls": 1.0,
+      "entries": [
+        {
+          "type": "minecraft:alternatives",
+          "children": [
+            {
+              "type": "minecraft:item",
+              "condition": "minecraft:tool/can_silk_touch",
+              "name": "eternal_starlight:grimstone_deepsilver_ore"
+            },
+            {
+              "type": "minecraft:item",
+              "modifier": [
+                {
+                  "enchantment": "minecraft:fortune",
+                  "formula": "minecraft:ore_drops",
+                  "type": "minecraft:apply_bonus"
+                },
+                {
+                  "type": "minecraft:explosion_decay"
+                }
+              ],
+              "name": "eternal_starlight:raw_deepsilver"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "random_sequence": "eternal_starlight:blocks/grimstone_deepsilver_ore"
+}

@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:ore",
+  "discard_chance_on_air_exposure": 0.0,
+  "size": 20,
+  "targets": [
+    {
+      "state": "eternal_starlight:glowing_grimstone",
+      "target": {
+        "block": "eternal_starlight:grimstone",
+        "predicate_type": "minecraft:block_match"
+      }
+    }
+  ]
+}

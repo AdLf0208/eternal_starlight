@@ -1,63 +1,73 @@
-# Eternal Starlight — a Horizon port
+# Eternal Starlight for Horizon
 
-**Eternal Starlight** is a Minecraft mod. Adds the magical and mysterious starlight dimension. This repository is a **port of it to [Horizon](https://github.com/horizon-rust/horizon)**, the Rust engine for Minecraft Java 26.3. It carries the complete source of the port plus the content files it ships, and installs as a single `.hmod` package.
+A port of [Eternal Starlight](https://github.com/LeoMinecraftModding/eternal-starlight)
+`0.9.1+1.21.1+neoforge` (MIT) to Minecraft Java **26.3** on Horizon.
 
-Upstream: [LeoMinecraftModding/eternal-starlight](https://github.com/LeoMinecraftModding/eternal-starlight) — licence **MIT**.
+**What this slice ships:** the **Starlight dimension** exists, is enterable
+(`/execute in eternal_starlight:starlight run …`) and generates. Its biome source
+reproduces fifteen of the mod's biomes from the jar's own parameter table, its own
+noise settings and material rule are carried as a registered server data pack
+(`assets/eternal_starlight/datapack/`, loaded always and hidden, because a
+native package's own `data/` is passive content and the worldgen registry reads
+only packs), and the forty-three blocks those surfaces and the ore stage use come
+with their assets, loot and names. The ore stage carries all fourteen
+`minecraft:ore` configured features (dimslag, glowing grimstone, glowing
+nightfall mud, glowing voidstone, sand, deepsilver, malarite, redstone,
+saltpeter, starcore, starlit diamond, deepslate, stone and nightfall dirt) with
+their twenty placed features - the upper/lower variants included - and the
+base-stone tag; its loot tables are the jar's own, so the ores drop the mod's
+five resource items (`raw_deepsilver`, `malarite`, `saltpeter_powder`,
+`starcore`, `starlit_diamond`), `dimslag` rolls its nugget alternatives
+(`deepsilver_nugget`, `oxidized_golem_steel_nugget`) and `dusted_gravel` its
+`dusted_shard`, the ice family sounds and maps like ice
+(`SoundType.GLASS`, `MapColor.ICE`), the ores answer the jar's experience
+ranges through one `exp_drop` block part, and the carried blocks join the
+jar's mining tags (so the right tool mines and drops them) and its other
+vanilla block tags (`dirt`, `sand`, `animals_spawnable_on`, `smelts_to_glass`,
+`mushroom_grow_block`, the two mangrove grow-through tags: sugar cane and
+cactus survive and grow on them, huge mushrooms place on `#dirt`). A
+`/eternal_starlight status` command reports the dimension, the biome count and
+the biome at a position.
 
-| | |
-|---|---|
-| Upstream mod | Eternal Starlight ([source](https://github.com/LeoMinecraftModding/eternal-starlight)) |
-| Ported to | Horizon 0b14f8a, Minecraft Java 26.3, mod API `0.2` |
-| Package | `eternal_starlight.hmod` (install it with the Horizon launcher) |
-| Licence | **MIT** — the upstream mod's licence; see [Licence and credit](#licence-and-credit) |
+**What it does not ship** (each is recorded in `notes.md`): the other eight
+biomes, the mod's structures, plants, trees and decorations, its mobs, its menus
+and most items, its client effect and sky, and its cave carver.
 
-## What this port implements
-
-- its noise settings' `noise_router.final_density` is **`0.0`** and all other
-- its `biome_data` registry gives each biome a **`height`** and **`variance`**
-- `ESChunkGenerator` in `main` extends `NoiseBasedChunkGenerator` and adds only
-
-## Not yet ported
-
-- **The other nineteen biomes.** The jar has 23 biome files; the slice carries
-- **Structures: all eight dropped.**
-- **Carvers.** `worldgen/configured_carver/caves.json:2` `"type":
-- **Features.** Every mod feature entry is a Java feature or placement type —
-- **Mobs, items, menus, progression.** The biomes' `spawners` name Java entity
-- **Client effects.** `dimension_type.starlight.json` `"effects":
-- **Fixed time value.** The jar sets `"fixed_time": 12900`; `DimensionSettings`
-- **In-game run: not claimed.** No launcher exists at this pin, so the mod
-
-## Installing
-
-1. Install the [Horizon launcher](https://github.com/horizon-rust/horizon/releases) (0.2.70 or newer).
-2. Add `eternal_starlight.hmod` to the instance's mods.
-3. The package is pinned to a specific Horizon build; the launcher checks that pin.
-
-## Licence and credit
-
-Eternal Starlight was created by its upstream authors; the code, models and assets in the original mod
-remain theirs and are used here under **MIT**. The Rust in this repository is a clean-room
-rewrite for Horizon, not a translation of the original source.
-
-- `LICENSE` — the upstream licence text.
-- `LICENSE-NOTICE.md` — what this port carries and where it came from.
-- The upstream project: https://github.com/LeoMinecraftModding/eternal-starlight
-
-## Technical details
+This is deliberate: the jar is a full dimension mod (791 blockstates, 314 worldgen
+JSONs), and the campaign delivers it in slices. Local-only until the maintainer
+approves publishing.
 
 ```
-horizon-mod.toml   package manifest (id, version, api, [native] pin)
-Cargo.toml         the crate; depends on `horizon-mod-api` from the fetched SDK
-src/               lib.rs (the one `impl Hooks`), runtime.rs (pure logic + tests), glue
-assets/ data/      the content the package ships
-tools/             content generators and the e2e scenario
+ports/eternal_starlight/
+  horizon-mod.toml   the manifest (api 0.2, side both, the two pins)
+  src/lib.rs         the one impl Hooks: registrations and the readout command
+  src/runtime.rs     the pure logic and its tests (parameter table, terrain, surface, ore experience, readout)
+  src/ore_xp.rs      the ore BlockPart: exp_drop answers each ore's jar range
+  src/table.rs       the jar's parameter rows, generated by tools/gen_table.py
+  assets/, data/     the carried content (26.3 formats)
+  tools/             carry_content.py, gen_table.py, e2e.sh
+  notes.md           scope, inventory, gaps, adaptations, verification
 ```
 
-- Build: `cargo horizon-mod build` (packages; it does not compile against the game).
-- Test: `cargo test`, `cargo clippy --all-targets -- -D warnings`.
-- In-game: `ports/tools/launcher-game.sh run eternal_starlight` in the campaign tree, or install the
-  `.hmod` and play; the harness scenario is `tools/e2e.sh`.
+## Build and check
 
-This repository is generated from the campaign's port at `ports/eternal_starlight/`; the port's own
-`notes.md` is the full record (decisions, traps, evidence).
+The SDK is fetched into `.horizon/sdk/` by any `cargo horizon-mod` command; this
+tree already carries a copy at the pin.
+
+```sh
+cargo test --offline
+cargo clippy --all-targets -- -D warnings
+rm -f Cargo.lock && cargo horizon-mod build      # packs eternal_starlight.hmod
+cargo horizon-mod check eternal_starlight.hmod
+cargo horizon-mod fits eternal_starlight.hmod --build nightly
+```
+
+`tools/carry_content.py --check` proves the package still matches the jar (and
+that no carried file was altered outside the recorded conversions);
+`tools/gen_table.py --check` does the same for the parameter table.
+
+## Licence
+
+MIT, read from the jar's `META-INF/neoforge.mods.toml`; `LICENSE` is the
+upstream text and `LICENSE-NOTICE.md` records where it was read. The content
+under `assets/` and `data/` is the original's own, converted to 26.3's formats.
