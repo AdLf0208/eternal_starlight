@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "deepsilver_ingot",
+  "ingredients": [
+    "eternal_starlight:deepsilver_block"
+  ],
+  "result": {
+    "count": 9,
+    "id": "eternal_starlight:deepsilver_ingot"
+  }
+}

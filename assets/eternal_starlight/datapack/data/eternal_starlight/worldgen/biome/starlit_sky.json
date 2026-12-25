@@ -1,0 +1,22 @@
+{
+  "attributes": {
+    "minecraft:gameplay/natural_mob_spawns": {
+      "argument": {
+        "spawn_costs": {},
+        "spawns_by_category": {}
+      },
+      "modifier": "overlay"
+    },
+    "minecraft:visual/sky_color": "#565889",
+    "minecraft:visual/fog_color": "#4f4893",
+    "minecraft:visual/water_fog_color": "#121223"
+  },
+  "carvers": [
+    "minecraft:cave"
+  ],
+  "downfall": 0.5,
+  "effects": 0,
+  "features": [],
+  "has_precipitation": false,
+  "temperature": 0.5
+}

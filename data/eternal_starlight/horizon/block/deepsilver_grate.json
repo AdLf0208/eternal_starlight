@@ -1,0 +1,9 @@
+{
+  "template": "minecraft:copper_grate",
+  "item": true,
+  "properties": {
+    "hardness": 5.0,
+    "explosion_resistance": 3.5,
+    "map_color": 6
+  }
+}

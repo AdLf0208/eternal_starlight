@@ -1,11 +1,26 @@
 id = "eternal_starlight"
 name = "Eternal Starlight"
-version = "0.2.0"
-description = """A port of Eternal Starlight for Horizon, slice 1: the Starlight dimension exists,
+version = "0.2.28"
+description = """A port of Eternal Starlight for Horizon: the Starlight dimension exists,
 is enterable and generates. The dimension is registered over the mod's own noise settings and
-parameters, with its own surface material rule and four of its biomes (starlight forest, dense
-forest, glimmer scrubland, dark swamp) and the blocks those surfaces use. Its other nineteen
-biomes, its structures, its plants and ores, its mobs and its client effects are recorded gaps."""
+parameters, with its own surface material rule and fifteen of its biomes (starlight forest, dense
+forest, glimmer scrubland, dark swamp, icy sea, grim shore, starlight taiga, scarlet forest,
+umbral plains, starlit sky, warm shore, starlit sea, spiral kelp forest, lucent mycelium isle,
+starlight permafrost forest), the blocks those surfaces use and the ore stage's fourteen
+configured features (the five one-block ores dimslag, glowing grimstone, glowing nightfall mud,
+glowing voidstone and sand, and the deepsilver, malarite, redstone, saltpeter, starcore and
+starlit diamond ores with their upper/lower variants). The ores' experience drops are the jar's
+own ranges, answered by a block part (`exp_drop`). Its cooking recipes turn the carried ores and stones into the
+mod's resources in a furnace or blast furnace, and the deepsilver material family
+(ingot, block, raw block) carries the jar's compacting and vanilla-output crafting
+recipes on its c:ingots/deepsilver tag, and its bars and grate (the iron-bars and
+copper-grate shapes) carry their shaped recipes and the grate's stonecutting one.
+The starcore material family's block (a diamond-block copy with the mod's light
+10 and orange map colour) carries its two compacting recipes, and it absorbs
+connected lava, becoming the blazing starcore block it also carries; that blazing block reverts to starcore_block
+when water touches it (on placement and shape update) and a pickaxe right-click turns it into the carried
+starcore_light without drops. Its other eight biomes, its structures,
+its plants, its mobs and its client effects are recorded gaps."""
 authors = ["LeoMinecraftModding", "AdLf0208"]
 # A native mod: Rust in src/, compiled by the launcher against the game build [native] pins,
 # beside data/ and assets/. The id is the resource namespace and the only identity: Cargo's
@@ -18,6 +33,6 @@ side = "both"
 capabilities = ["registries"]
 
 [native]
-game = "26.3"
-horizon = "0b14f8acfd97fa2c750e42795249dcc981178ca4"
-mixins = "e59da9094f0c2fdda6c627fe9eff22dec6a906f0"
+game = "26.4.1"
+horizon = "ee172b7b26ebc080a62d0914363e5e3c4de68c84"
+mixins = "4b21053b491513f3991272cca1898e39889de06c"

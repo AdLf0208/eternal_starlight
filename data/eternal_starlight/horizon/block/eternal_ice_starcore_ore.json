@@ -1,0 +1,9 @@
+{
+  "template": "minecraft:coal_ore",
+  "item": true,
+  "properties": {
+    "light": 3,
+    "sounds": "minecraft:glass",
+    "map_color": 5
+  }
+}

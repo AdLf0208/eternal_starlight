@@ -1,0 +1,7 @@
+{
+  "template": "minecraft:mud",
+  "item": true,
+  "properties": {
+    "light": 15
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "type": "minecraft:ore",
+  "discard_chance_on_air_exposure": 0.0,
+  "size": 5,
+  "targets": [
+    {
+      "state": "eternal_starlight:grimstone_starcore_ore",
+      "target": {
+        "block": "eternal_starlight:grimstone",
+        "predicate_type": "minecraft:block_match"
+      }
+    },
+    {
+      "state": "eternal_starlight:voidstone_starcore_ore",
+      "target": {
+        "block": "eternal_starlight:voidstone",
+        "predicate_type": "minecraft:block_match"
+      }
+    },
+    {
+      "state": "eternal_starlight:eternal_ice_starcore_ore",
+      "target": {
+        "block": "eternal_starlight:eternal_ice",
+        "predicate_type": "minecraft:block_match"
+      }
+    },
+    {
+      "state": "eternal_starlight:haze_ice_starcore_ore",
+      "target": {
+        "block": "eternal_starlight:haze_ice",
+        "predicate_type": "minecraft:block_match"
+      }
+    }
+  ]
+}

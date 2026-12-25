@@ -1,0 +1,61 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "rolls": 1.0,
+      "entries": [
+        {
+          "type": "minecraft:alternatives",
+          "children": [
+            {
+              "type": "minecraft:item",
+              "condition": "minecraft:tool/can_silk_touch",
+              "name": "eternal_starlight:dimslag"
+            },
+            {
+              "type": "minecraft:alternatives",
+              "children": [
+                {
+                  "type": "minecraft:alternatives",
+                  "children": [
+                    {
+                      "type": "minecraft:item",
+                      "condition": {
+                        "chance": 0.05,
+                        "type": "minecraft:random_chance"
+                      },
+                      "name": "eternal_starlight:oxidized_golem_steel_nugget"
+                    },
+                    {
+                      "type": "minecraft:item",
+                      "name": "eternal_starlight:deepsilver_nugget"
+                    }
+                  ],
+                  "condition": {
+                    "chances": [
+                      0.15,
+                      0.25,
+                      0.5,
+                      1.0
+                    ],
+                    "enchantment": "minecraft:fortune",
+                    "type": "minecraft:table_bonus"
+                  }
+                },
+                {
+                  "type": "minecraft:item",
+                  "name": "eternal_starlight:dimslag"
+                }
+              ],
+              "condition": {
+                "type": "minecraft:survives_explosion"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "random_sequence": "eternal_starlight:blocks/dimslag"
+}

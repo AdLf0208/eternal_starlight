@@ -1,0 +1,8 @@
+{
+  "template": "minecraft:deepslate",
+  "item": true,
+  "properties": {
+    "sounds": "minecraft:glass",
+    "map_color": 5
+  }
+}

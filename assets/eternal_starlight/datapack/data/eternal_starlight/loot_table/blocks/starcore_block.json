@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "rolls": 1.0,
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "eternal_starlight:starcore_block"
+        }
+      ]
+    }
+  ],
+  "random_sequence": "eternal_starlight:blocks/starcore_block"
+}

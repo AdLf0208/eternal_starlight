@@ -1,0 +1,9 @@
+{
+  "template": "minecraft:sea_lantern",
+  "item": true,
+  "properties": {
+    "sounds": "minecraft:stone",
+    "map_color": 18,
+    "light": 15
+  }
+}
